@@ -1,0 +1,1556 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Ultimate Trainer — Intelligent Pocket Study Instrument</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        chassis: '#0E0F12',
+                        surface: '#16181D',
+                        surfaceRaised: '#1F2229',
+                        surfaceInset: '#101216',
+                        borderDim: '#272B34',
+                        borderBright: '#383E4C',
+                        accentOrange: '#FF5A1F',
+                        accentAmber: '#F59E0B',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Tactile physical keycap styling */
+        .keycap {
+            position: relative;
+            transition: transform 0.07s cubic-bezier(0.2, 0, 0, 1), box-shadow 0.07s cubic-bezier(0.2, 0, 0, 1), background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+            box-shadow: 0 4px 0 0 rgba(0, 0, 0, 0.75), inset 0 1px 0 0 rgba(255, 255, 255, 0.08);
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .keycap:hover:not(:disabled) {
+            filter: brightness(1.08);
+        }
+        .keycap:active:not(:disabled), .keycap.pressed {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 0 rgba(0, 0, 0, 0.75), inset 0 1px 2px 0 rgba(0, 0, 0, 0.4);
+        }
+        .keycap:disabled {
+            opacity: 0.28;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: 0 2px 0 0 rgba(0, 0, 0, 0.4);
+        }
+
+        /* Primary orange hardware button */
+        .keycap-primary {
+            box-shadow: 0 5px 0 0 #9A2E08, inset 0 1px 0 0 rgba(255, 255, 255, 0.25);
+        }
+        .keycap-primary:active:not(:disabled) {
+            transform: translateY(4px);
+            box-shadow: 0 1px 0 0 #9A2E08;
+        }
+
+        /* Crisp white reveal button */
+        .keycap-white {
+            box-shadow: 0 4px 0 0 #71717A, inset 0 1px 0 0 #FFFFFF;
+        }
+        .keycap-white:active:not(:disabled) {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 0 #71717A;
+        }
+
+        /* Drawing canvas touch handling */
+        #drawCanvas {
+            touch-action: none;
+            cursor: crosshair;
+        }
+
+        /* Subtle scrollbars */
+        ::-webkit-scrollbar {
+            width: 5px;
+            height: 5px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #272B34;
+            border-radius: 9999px;
+        }
+    </style>
+</head>
+<body class="bg-chassis text-zinc-100 font-sans min-h-screen flex flex-col overflow-x-hidden selection:bg-orange-500/30">
+
+    <!-- ===================================================================== -->
+    <!-- LANDING SCREEN: ONE-TAP START                                         -->
+    <!-- ===================================================================== -->
+    <div id="landingScreen" class="flex-1 flex flex-col items-center justify-center p-6 relative">
+        <!-- Subtle top-right config trigger -->
+        <div class="absolute top-4 right-4 flex items-center gap-2">
+            <div id="landingSyncPill" class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full bg-surface border border-borderDim text-[11px] font-mono text-zinc-400">
+                <span id="landingSyncDot" class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                <span id="landingSyncText">Ready</span>
+            </div>
+            <button id="landingSettingsBtn" type="button" title="Configure Feed & Formula" class="keycap bg-surface hover:bg-surfaceRaised border border-borderDim text-zinc-400 hover:text-zinc-100 p-2.5 rounded-xl">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                </svg>
+            </button>
+        </div>
+
+        <!-- Central Instrument Chassis -->
+        <div class="w-full max-w-md bg-surface border border-borderDim rounded-3xl p-8 sm:p-10 shadow-2xl text-center space-y-8">
+            <div class="space-y-3">
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-surfaceInset border border-borderDim">
+                    <span class="w-2 h-2 rounded-full bg-accentOrange animate-pulse"></span>
+                    <span class="font-mono text-[11px] uppercase tracking-widest text-zinc-400">Adaptive Recall Box</span>
+                </div>
+                <h1 class="text-3xl sm:text-4xl font-bold tracking-tight text-zinc-100">
+                    Ultimate Trainer
+                </h1>
+                <p id="landingPoolSummary" class="text-xs sm:text-sm font-mono text-zinc-400">
+                    Loading unified interleaved pool...
+                </p>
+            </div>
+
+            <!-- Big Tactile Start Button -->
+            <div class="pt-2">
+                <button id="startSessionBtn" type="button" class="keycap keycap-primary w-full bg-accentOrange hover:bg-orange-500 text-white font-bold text-lg sm:text-xl py-5 px-8 rounded-2xl tracking-wide flex items-center justify-center gap-3">
+                    <span>START</span>
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M13 7l5 5m0 0l-5 5m5-5H6"/>
+                    </svg>
+                </button>
+            </div>
+
+            <div class="flex items-center justify-center gap-4 text-[11px] font-mono text-zinc-500">
+                <span>Mixed Subjects</span>
+                <span>•</span>
+                <span>Auto-Sync</span>
+                <span>•</span>
+                <span>Zero Setup</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- ACTIVE TRAINING WORKSPACE                                             -->
+    <!-- ===================================================================== -->
+    <div id="trainerWorkspace" class="hidden flex-1 flex flex-col max-w-5xl w-full mx-auto px-3 sm:px-6 py-3 sm:py-4 gap-3 sm:gap-4">
+        
+        <!-- Top Instrument Telemetry & Controls Bar -->
+        <header class="bg-surface border border-borderDim rounded-2xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 shadow-lg">
+            <!-- Left: Subject Badge & Card Type -->
+            <div class="flex items-center gap-2 min-w-0">
+                <span id="syncIndicatorDot" title="Auto-sync active" class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
+                <span id="subjectBadge" class="font-mono text-xs font-semibold text-zinc-100 bg-surfaceRaised border border-borderDim px-2.5 py-1 rounded-lg truncate">
+                    Biology
+                </span>
+                <span id="cardTypeBadge" class="font-mono text-[10px] uppercase tracking-wider text-zinc-400 bg-surfaceInset border border-borderDim px-2 py-1 rounded-md hidden sm:inline-block">
+                    Flashcard
+                </span>
+                <!-- Subtle Priority Inspector Button -->
+                <button id="inspectFormulaBtn" type="button" title="Inspect why the algorithm picked this card" class="font-mono text-[11px] text-zinc-500 hover:text-accentOrange bg-surfaceInset hover:bg-surfaceRaised border border-borderDim px-2 py-1 rounded-md transition-colors">
+                    P:<span id="priorityScoreTag">0.00</span>
+                </button>
+            </div>
+
+            <!-- Right: Session Stats, Undo, Low-Profile Note, Settings -->
+            <div class="flex items-center gap-1.5 sm:gap-2">
+                <!-- Session Momentum Pill -->
+                <div class="hidden md:flex items-center gap-2 bg-surfaceInset border border-borderDim rounded-lg px-2.5 py-1 font-mono text-[11px] text-zinc-400">
+                    <span>Reps <strong id="statReps" class="text-zinc-200">0</strong></span>
+                    <span class="text-zinc-700">|</span>
+                    <span>Acc <strong id="statAcc" class="text-emerald-400">—</strong></span>
+                    <span class="text-zinc-700">|</span>
+                    <span>Mom <strong id="statMom" class="text-amber-400">1.0x</strong></span>
+                </div>
+
+                <!-- Undo Last Misclick Button -->
+                <button id="undoBtn" type="button" disabled title="Undo last rating (Key: Z)" class="keycap bg-surfaceRaised hover:bg-zinc-700 border border-borderDim text-zinc-300 text-xs font-mono px-2.5 py-1.5 rounded-lg flex items-center gap-1">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"/>
+                    </svg>
+                    <span class="hidden sm:inline">Undo</span>
+                </button>
+
+                <!-- Quiet, Unobtrusive Note Button (No Spotlight) -->
+                <button id="openNoteBtn" type="button" title="Send quiet note to Drive (Key: N)" class="keycap bg-surfaceInset hover:bg-surfaceRaised border border-borderDim text-zinc-500 hover:text-zinc-300 text-xs font-mono px-2.5 py-1.5 rounded-lg flex items-center gap-1">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+                    </svg>
+                    <span id="noteBadgeText" class="hidden sm:inline">Note</span>
+                </button>
+
+                <!-- Settings & Formula Drawer Trigger -->
+                <button id="workspaceSettingsBtn" type="button" title="Settings & Formula Constants" class="keycap bg-surfaceRaised hover:bg-zinc-700 border border-borderDim text-zinc-400 hover:text-zinc-100 p-1.5 rounded-lg">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/>
+                    </svg>
+                </button>
+            </div>
+        </header>
+
+        <!-- Formula Breakdown Popover Banner (Hidden until clicked) -->
+        <div id="formulaInspectorBanner" class="hidden bg-surfaceInset border border-orange-500/30 rounded-2xl px-4 py-3 text-xs font-mono text-zinc-300 flex flex-wrap items-center justify-between gap-2">
+            <div id="formulaBreakdownText" class="leading-relaxed"></div>
+            <button id="closeInspectorBtn" type="button" class="text-zinc-500 hover:text-zinc-200 px-2 py-0.5">✕</button>
+        </div>
+
+        <!-- Main Prompt & Answer Card -->
+        <section class="bg-surface border border-borderDim rounded-3xl p-5 sm:p-7 shadow-2xl flex flex-col gap-5">
+            
+            <!-- Card Sub-Header: ID + Previous Mastery Quick-Tagger -->
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-borderDim/70">
+                <div class="flex items-center gap-2">
+                    <span id="cardIdTag" class="font-mono text-xs text-zinc-500">#BIO-01</span>
+                    <span id="cardGapTag" class="font-mono text-[11px] text-zinc-600">• New</span>
+                </div>
+
+                <!-- Previous Mastery Selector -->
+                <div class="flex items-center gap-1 bg-surfaceInset border border-borderDim rounded-xl p-1">
+                    <span class="font-mono text-[10px] uppercase tracking-wider text-zinc-500 px-1.5 hidden sm:inline">Prior:</span>
+                    <button type="button" data-mastery="0" class="mastery-pill font-mono text-[11px] px-2 py-0.5 rounded-lg transition-colors">New</button>
+                    <button type="button" data-mastery="40" class="mastery-pill font-mono text-[11px] px-2 py-0.5 rounded-lg transition-colors">Familiar</button>
+                    <button type="button" data-mastery="75" class="mastery-pill font-mono text-[11px] px-2 py-0.5 rounded-lg transition-colors">Strong</button>
+                    <button type="button" data-mastery="95" class="mastery-pill font-mono text-[11px] px-2 py-0.5 rounded-lg transition-colors">Mastered</button>
+                </div>
+            </div>
+
+            <!-- Question Prompt -->
+            <div class="min-h-[4.5rem] flex items-center">
+                <h2 id="promptDisplay" class="text-lg sm:text-2xl font-semibold text-zinc-100 leading-snug">
+                    <!-- Prompt injected dynamically -->
+                </h2>
+            </div>
+
+            <!-- Multiple Choice Options Container (Visible only for MCQ cards) -->
+            <div id="mcqContainer" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <!-- MCQ choice buttons injected dynamically -->
+            </div>
+
+            <!-- Reveal Trigger (Flashcard State A) -->
+            <div id="flashcardRevealRow">
+                <button id="revealAnswerBtn" type="button" class="keycap keycap-white w-full bg-zinc-100 hover:bg-white text-zinc-950 font-bold text-sm sm:text-base py-3.5 px-6 rounded-2xl flex items-center justify-center gap-2.5">
+                    <span>Reveal Answer</span>
+                    <kbd class="hidden sm:inline-block font-mono text-[11px] font-semibold bg-zinc-300 text-zinc-700 px-2 py-0.5 rounded">SPACE</kbd>
+                </button>
+            </div>
+
+            <!-- Target Answer Display (Revealed State B) -->
+            <div id="answerRevealBox" class="hidden pt-4 border-t border-borderDim space-y-2">
+                <div class="flex items-center justify-between">
+                    <span class="font-mono text-[11px] uppercase tracking-wider text-emerald-400 font-semibold">Answer</span>
+                    <span id="responseLatencyTag" class="font-mono text-[11px] text-zinc-500"></span>
+                </div>
+                <div id="answerDisplay" class="bg-surfaceInset border border-emerald-500/25 rounded-2xl p-4 text-sm sm:text-base text-zinc-100 leading-relaxed whitespace-pre-line">
+                    <!-- Answer injected dynamically -->
+                </div>
+            </div>
+        </section>
+
+        <!-- ================================================================= -->
+        <!-- DEVICE-AWARE SPLIT SCRATCHPADS (AUTO-CLEARING, ZERO PRESSURE)     -->
+        <!-- ================================================================= -->
+        <section class="flex-1 min-h-[150px] sm:min-h-[185px] grid grid-cols-1 md:grid-cols-2 gap-3">
+            
+            <!-- LEFT PANEL: Apple Pencil / Touch Canvas (iPad/Touch) OR Unlabeled Blank Textarea (Desktop) -->
+            <div class="relative bg-surfaceInset border border-borderDim rounded-2xl overflow-hidden flex flex-col min-h-[140px]">
+                <!-- Canvas Mode (Touch / iPad) -->
+                <div id="canvasWrapper" class="hidden relative w-full h-full flex-1">
+                    <canvas id="drawCanvas" class="w-full h-full block"></canvas>
+                    <button id="clearCanvasBtn" type="button" title="Clear sketch" class="absolute top-2 right-2 bg-surface/80 hover:bg-surfaceRaised border border-borderDim text-zinc-400 hover:text-zinc-200 font-mono text-[10px] px-2 py-1 rounded-lg backdrop-blur-sm">
+                        Clear
+                    </button>
+                </div>
+
+                <!-- Textarea Mode (Desktop Left) — Intentionally blank, no title, no placeholder -->
+                <textarea 
+                    id="leftScratchText" 
+                    aria-label="Left scratchpad"
+                    class="w-full h-full flex-1 bg-transparent p-3.5 text-sm font-mono text-zinc-200 focus:outline-none focus:ring-1 focus:ring-borderBright resize-none"
+                ></textarea>
+            </div>
+
+            <!-- RIGHT PANEL: Always an unlabeled blank textarea (clears automatically every question) -->
+            <div class="relative bg-surfaceInset border border-borderDim rounded-2xl overflow-hidden flex flex-col min-h-[140px]">
+                <textarea 
+                    id="rightScratchText" 
+                    aria-label="Right scratchpad"
+                    class="w-full h-full flex-1 bg-transparent p-3.5 text-sm font-mono text-zinc-200 focus:outline-none focus:ring-1 focus:ring-borderBright resize-none"
+                ></textarea>
+            </div>
+        </section>
+
+        <!-- ================================================================= -->
+        <!-- BOTTOM TACTILE 4-BUTTON RATING DECK                               -->
+        <!-- ================================================================= -->
+        <footer class="pt-1">
+            <div class="grid grid-cols-4 gap-2 sm:gap-3">
+                <button data-grade="1" type="button" disabled class="grade-key keycap bg-surfaceRaised border border-rose-500/40 hover:bg-rose-950/50 text-rose-300 rounded-2xl py-3.5 sm:py-4 px-2 flex flex-col items-center justify-center gap-1">
+                    <span class="text-sm sm:text-base font-bold tracking-tight">Again</span>
+                    <span class="font-mono text-[10px] text-rose-400/80">[1] Reset</span>
+                </button>
+
+                <button data-grade="2" type="button" disabled class="grade-key keycap bg-surfaceRaised border border-amber-500/40 hover:bg-amber-950/50 text-amber-300 rounded-2xl py-3.5 sm:py-4 px-2 flex flex-col items-center justify-center gap-1">
+                    <span class="text-sm sm:text-base font-bold tracking-tight">Hard</span>
+                    <span class="font-mono text-[10px] text-amber-400/80">[2] Tight</span>
+                </button>
+
+                <button data-grade="3" type="button" disabled class="grade-key keycap bg-surfaceRaised border border-emerald-500/40 hover:bg-emerald-950/50 text-emerald-300 rounded-2xl py-3.5 sm:py-4 px-2 flex flex-col items-center justify-center gap-1">
+                    <span class="text-sm sm:text-base font-bold tracking-tight">Good</span>
+                    <span class="font-mono text-[10px] text-emerald-400/80">[3] Solid</span>
+                </button>
+
+                <button data-grade="4" type="button" disabled class="grade-key keycap bg-surfaceRaised border border-sky-500/40 hover:bg-sky-950/50 text-sky-300 rounded-2xl py-3.5 sm:py-4 px-2 flex flex-col items-center justify-center gap-1">
+                    <span class="text-sm sm:text-base font-bold tracking-tight">Easy</span>
+                    <span class="font-mono text-[10px] text-sky-400/80">[4] Push</span>
+                </button>
+            </div>
+        </footer>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- QUIET, UNOBTRUSIVE NOTE MODAL (GOOGLE DRIVE / WEBHOOK SENDER)         -->
+    <!-- ===================================================================== -->
+    <div id="noteModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-surface border border-borderDim rounded-3xl w-full max-w-md p-6 space-y-4 shadow-2xl">
+            <div class="flex items-center justify-between">
+                <span class="font-mono text-xs uppercase tracking-wider text-zinc-400">Quiet Note / Flag</span>
+                <button id="closeNoteBtn" type="button" class="text-zinc-500 hover:text-zinc-200 p-1">✕</button>
+            </div>
+
+            <div class="text-xs font-mono text-zinc-500 bg-surfaceInset border border-borderDim rounded-xl px-3 py-2 truncate">
+                Card: <span id="noteCardContext" class="text-zinc-300">—</span>
+            </div>
+
+            <textarea 
+                id="noteInputText" 
+                rows="4" 
+                placeholder="Write a note, correction, or context for someone reviewing the Drive log..."
+                class="w-full bg-surfaceInset border border-borderDim focus:border-accentOrange focus:outline-none rounded-2xl p-3.5 text-sm text-zinc-200 placeholder-zinc-600 resize-none"
+            ></textarea>
+
+            <div id="noteStatusFeedback" class="hidden font-mono text-xs px-3 py-2 rounded-xl bg-surfaceInset border border-borderDim"></div>
+
+            <div class="flex items-center justify-between gap-3 pt-1">
+                <span id="queuedNotesCount" class="font-mono text-[11px] text-zinc-500">0 queued locally</span>
+                <button id="sendNoteBtn" type="button" class="keycap bg-zinc-100 hover:bg-white text-zinc-950 font-semibold text-xs px-5 py-2.5 rounded-xl">
+                    Send to Drive
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- SETTINGS & TUNABLE FORMULA CONSTANTS MODAL                            -->
+    <!-- ===================================================================== -->
+    <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+        <div class="bg-surface border border-borderDim rounded-3xl w-full max-w-2xl p-5 sm:p-7 space-y-6 shadow-2xl my-auto max-h-[92vh] overflow-y-auto">
+            
+            <div class="flex items-center justify-between border-b border-borderDim pb-3">
+                <div>
+                    <h3 class="text-base font-bold text-zinc-100">System Feed & Algorithm Constants</h3>
+                    <p class="text-xs text-zinc-400">Silent background sync + live multi-factor priority weights</p>
+                </div>
+                <button id="closeSettingsBtn" type="button" class="text-zinc-400 hover:text-zinc-100 p-1.5 rounded-lg">✕</button>
+            </div>
+
+            <!-- 1. Google Drive / Sheet Endpoints -->
+            <div class="space-y-3">
+                <h4 class="font-mono text-xs uppercase tracking-wider text-accentOrange">1. Silent Google Drive Connections</h4>
+                
+                <div class="space-y-1.5">
+                    <label for="sheetCsvUrl" class="block font-mono text-xs text-zinc-300">Google Sheet Published CSV URL (Auto-Syncs on Boot & Every 5m)</label>
+                    <input id="sheetCsvUrl" type="url" placeholder="https://docs.google.com/spreadsheets/d/.../pub?output=csv" class="w-full bg-surfaceInset border border-borderDim focus:border-accentOrange focus:outline-none rounded-xl px-3.5 py-2.5 text-xs font-mono text-zinc-200 placeholder-zinc-600">
+                    <p class="text-[11px] text-zinc-500">Columns: <code class="text-zinc-300">id, subject, type (flashcard|mcq), prompt, options (A|B|C|D), answer, prior_mastery (0-100)</code></p>
+                </div>
+
+                <div class="space-y-1.5">
+                    <label for="noteWebhookUrl" class="block font-mono text-xs text-zinc-300">Google Apps Script Webhook URL (For Quiet Notes Upload)</label>
+                    <input id="noteWebhookUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full bg-surfaceInset border border-borderDim focus:border-accentOrange focus:outline-none rounded-xl px-3.5 py-2.5 text-xs font-mono text-zinc-200 placeholder-zinc-600">
+                </div>
+
+                <div id="settingsSyncBanner" class="hidden font-mono text-xs px-3 py-2 rounded-xl bg-surfaceInset border border-borderDim text-emerald-400"></div>
+            </div>
+
+            <!-- 2. Scratchpad Mode Override -->
+            <div class="space-y-2 pt-2 border-t border-borderDim">
+                <h4 class="font-mono text-xs uppercase tracking-wider text-accentOrange">2. Scratchpad Hardware Mode</h4>
+                <div class="grid grid-cols-3 gap-2">
+                    <button type="button" data-padmode="auto" class="pad-mode-btn font-mono text-xs py-2 px-3 rounded-xl border border-borderDim bg-surfaceInset text-zinc-300">Auto-Detect</button>
+                    <button type="button" data-padmode="ipad" class="pad-mode-btn font-mono text-xs py-2 px-3 rounded-xl border border-borderDim bg-surfaceInset text-zinc-300">iPad (Pencil + Text)</button>
+                    <button type="button" data-padmode="desktop" class="pad-mode-btn font-mono text-xs py-2 px-3 rounded-xl border border-borderDim bg-surfaceInset text-zinc-300">Desktop (Dual Text)</button>
+                </div>
+            </div>
+
+            <!-- 3. Multi-Factor Priority Formula Constants -->
+            <div class="space-y-3 pt-2 border-t border-borderDim">
+                <div class="flex items-center justify-between">
+                    <h4 class="font-mono text-xs uppercase tracking-wider text-accentOrange">3. Priority Algorithm Constants</h4>
+                    <button id="resetConstantsBtn" type="button" class="font-mono text-[11px] text-zinc-400 hover:text-zinc-200 underline">Defaults</button>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 font-mono text-xs">
+                    <label class="bg-surfaceInset border border-borderDim rounded-xl p-2.5 flex items-center justify-between gap-2">
+                        <span class="text-zinc-400" title="Base weight for time overdue">W_URGENCY</span>
+                        <input id="constUrgency" type="number" step="0.1" class="w-20 bg-surface border border-borderDim rounded-lg px-2 py-1 text-right text-zinc-100">
+                    </label>
+
+                    <label class="bg-surfaceInset border border-borderDim rounded-xl p-2.5 flex items-center justify-between gap-2">
+                        <span class="text-zinc-400" title="Boost for low prior/current mastery">W_MASTERY_GAP</span>
+                        <input id="constMastery" type="number" step="0.1" class="w-20 bg-surface border border-borderDim rounded-lg px-2 py-1 text-right text-zinc-100">
+                    </label>
+
+                    <label class="bg-surfaceInset border border-borderDim rounded-xl p-2.5 flex items-center justify-between gap-2">
+                        <span class="text-zinc-400" title="How strongly intra-session accuracy shifts difficulty">K_SESSION_MOMENTUM</span>
+                        <input id="constMomentum" type="number" step="0.1" class="w-20 bg-surface border border-borderDim rounded-lg px-2 py-1 text-right text-zinc-100">
+                    </label>
+
+                    <label class="bg-surfaceInset border border-borderDim rounded-xl p-2.5 flex items-center justify-between gap-2">
+                        <span class="text-zinc-400" title="Penalty when cards-since-last-seen is small">P_RECENCY_GAP</span>
+                        <input id="constGapPenalty" type="number" step="0.5" class="w-20 bg-surface border border-borderDim rounded-lg px-2 py-1 text-right text-zinc-100">
+                    </label>
+
+                    <label class="bg-surfaceInset border border-borderDim rounded-xl p-2.5 flex items-center justify-between gap-2">
+                        <span class="text-zinc-400" title="Minimum cards before repeating a missed card">MIN_GAP_CARDS</span>
+                        <input id="constMinGap" type="number" step="1" class="w-20 bg-surface border border-borderDim rounded-lg px-2 py-1 text-right text-zinc-100">
+                    </label>
+
+                    <label class="bg-surfaceInset border border-borderDim rounded-xl p-2.5 flex items-center justify-between gap-2">
+                        <span class="text-zinc-400" title="Bonus for switching away from previous subject">B_INTERLEAVE</span>
+                        <input id="constInterleave" type="number" step="0.1" class="w-20 bg-surface border border-borderDim rounded-lg px-2 py-1 text-right text-zinc-100">
+                    </label>
+
+                    <label class="bg-surfaceInset border border-borderDim rounded-xl p-2.5 flex items-center justify-between gap-2">
+                        <span class="text-zinc-400" title="Boost for slow/hesitant prior answers">W_LATENCY_FLUENCY</span>
+                        <input id="constLatency" type="number" step="0.1" class="w-20 bg-surface border border-borderDim rounded-lg px-2 py-1 text-right text-zinc-100">
+                    </label>
+
+                    <label class="bg-surfaceInset border border-borderDim rounded-xl p-2.5 flex items-center justify-between gap-2">
+                        <span class="text-zinc-400" title="Controlled stochastic randomness amplitude">SIGMA_RANDOMNESS</span>
+                        <input id="constRandomness" type="number" step="0.1" class="w-20 bg-surface border border-borderDim rounded-lg px-2 py-1 text-right text-zinc-100">
+                    </label>
+                </div>
+            </div>
+
+            <!-- Footer Actions -->
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-borderDim">
+                <button id="hardResetBtn" type="button" class="font-mono text-xs text-rose-400 hover:text-rose-300 underline">
+                    Reset Study History
+                </button>
+                <button id="saveSettingsBtn" type="button" class="keycap bg-accentOrange hover:bg-orange-500 text-white font-semibold text-xs px-5 py-2.5 rounded-xl">
+                    Save & Sync Now
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * =========================================================================
+         * ULTIMATE TRAINER — ADAPTIVE ENGINE & INSTRUMENT CONTROLLER
+         * =========================================================================
+         */
+
+        const KEYS = {
+            CARDS: 'ut_cards_v2',
+            CONFIG: 'ut_config_v2',
+            NOTES: 'ut_notes_queue_v2'
+        };
+
+        // Default tunable mathematical constants for the priority selector
+        const DEFAULT_CONSTANTS = {
+            W_URGENCY: 1.4,
+            W_MASTERY_GAP: 2.2,
+            K_SESSION_MOMENTUM: 1.3,
+            P_RECENCY_GAP: 6.0,
+            MIN_GAP_CARDS: 3,
+            B_INTERLEAVE: 1.6,
+            W_LATENCY_FLUENCY: 0.9,
+            SIGMA_RANDOMNESS: 1.15
+        };
+
+        // Rich interleaved sample dataset (Flashcards + Multiple Choice across 5 subjects)
+        const SAMPLE_POOL = [
+            {
+                id: 'BIO-101',
+                subject: 'Biology',
+                type: 'flashcard',
+                prompt: 'Which enzyme complex triggers the transition from Metaphase to Anaphase, and what structural protein does it cleave?',
+                options: [],
+                answer: 'APC/C (Anaphase-Promoting Complex) activates separase, which cleaves cohesin rings holding sister chromatids together.',
+                priorMastery: 20
+            },
+            {
+                id: 'CS-204',
+                subject: 'Computer Science',
+                type: 'mcq',
+                prompt: 'In distributed databases, why does Optimistic Concurrency Control (OCC) outperform Pessimistic Locking under low contention?',
+                options: [
+                    'It eliminates network round-trips during read/compute phases and validates conflicts only at commit time',
+                    'It forces all transactions onto a single sequential thread',
+                    'It replicates every write synchronously before reading',
+                    'It disables ACID isolation guarantees permanently'
+                ],
+                answer: 'It eliminates network round-trips during read/compute phases and validates conflicts only at commit time',
+                priorMastery: 45
+            },
+            {
+                id: 'HIST-302',
+                subject: 'History',
+                type: 'flashcard',
+                prompt: 'What specific action constituted the August 1971 "Nixon Shock," and which post-WWII monetary system did it dismantle?',
+                options: [],
+                answer: 'Unilateral suspension of direct US Dollar convertibility into gold, ending the Bretton Woods fixed exchange rate system.',
+                priorMastery: 10
+            },
+            {
+                id: 'CHEM-115',
+                subject: 'Chemistry',
+                type: 'mcq',
+                prompt: 'When a reaction has ΔH < 0 and ΔS < 0, under what temperature condition is the process thermodynamically spontaneous (ΔG < 0)?',
+                options: [
+                    'At sufficiently low temperatures where |ΔH| > |TΔS|',
+                    'At sufficiently high temperatures where |TΔS| > |ΔH|',
+                    'At all temperatures regardless of magnitude',
+                    'Never spontaneous under standard pressure'
+                ],
+                answer: 'At sufficiently low temperatures where |ΔH| > |TΔS|',
+                priorMastery: 60
+            },
+            {
+                id: 'PSY-210',
+                subject: 'Psychology',
+                type: 'flashcard',
+                prompt: 'Explain the "Testing Effect" (Retrieval Practice) versus passive re-reading in long-term memory consolidation.',
+                options: [],
+                answer: 'Actively reconstructing memory traces strengthens synaptic retrieval pathways and exposes knowledge gaps, producing dramatically higher retention than passive review.',
+                priorMastery: 75
+            },
+            {
+                id: 'CS-310',
+                subject: 'Computer Science',
+                type: 'flashcard',
+                prompt: 'Why does TCP require a 3-way handshake instead of a 2-way handshake to establish a reliable connection?',
+                options: [],
+                answer: 'Both endpoints must independently verify that their initial sequence numbers were received, preventing delayed duplicate SYN packets from opening phantom connections.',
+                priorMastery: 35
+            },
+            {
+                id: 'BIO-209',
+                subject: 'Biology',
+                type: 'mcq',
+                prompt: 'What causes the absolute refractory period immediately following an action potential in a neuron?',
+                options: [
+                    'Inactivation gates of voltage-gated Na+ channels are closed and cannot reopen until membrane repolarization',
+                    'Excess extracellular calcium blocks all potassium leak channels',
+                    'The sodium-potassium pump reverses direction temporarily',
+                    'Myelin sheaths hyperpolarize the axon hillock'
+                ],
+                answer: 'Inactivation gates of voltage-gated Na+ channels are closed and cannot reopen until membrane repolarization',
+                priorMastery: 50
+            },
+            {
+                id: 'HIST-118',
+                subject: 'History',
+                type: 'mcq',
+                prompt: 'Which treaty formally ended the Thirty Years’ War in 1648 and established the modern principle of state sovereignty?',
+                options: [
+                    'Peace of Westphalia',
+                    'Treaty of Utrecht',
+                    'Congress of Vienna',
+                    'Peace of Augsburg'
+                ],
+                answer: 'Peace of Westphalia',
+                priorMastery: 80
+            }
+        ];
+
+        // Global Runtime State
+        let config = {
+            sheetCsvUrl: '',
+            noteWebhookUrl: '',
+            padMode: 'auto', // 'auto' | 'ipad' | 'desktop'
+            constants: { ...DEFAULT_CONSTANTS }
+        };
+
+        let cards = [];
+        let activeCard = null;
+        let activeBreakdown = null;
+        let isRevealed = false;
+        let cardShownTimestamp = 0;
+        let lastResponseMs = 0;
+
+        // Intra-session dynamic metrics
+        let session = {
+            totalReps: 0,
+            correctReps: 0,
+            streak: 0,
+            momentum: 1.0, // >1.0 means doing well (pushes harder/newer items), <1.0 means struggling (reinforces weak items)
+            lastSubject: null,
+            undoStack: null // Stores deep snapshot of previous state for instant misclick recovery
+        };
+
+        // Canvas Drawing State
+        let isDrawing = false;
+        let canvasCtx = null;
+
+        // DOM References
+        const landingScreen = document.getElementById('landingScreen');
+        const trainerWorkspace = document.getElementById('trainerWorkspace');
+        const startSessionBtn = document.getElementById('startSessionBtn');
+        const landingPoolSummary = document.getElementById('landingPoolSummary');
+        const landingSyncDot = document.getElementById('landingSyncDot');
+        const landingSyncText = document.getElementById('landingSyncText');
+
+        const subjectBadge = document.getElementById('subjectBadge');
+        const cardTypeBadge = document.getElementById('cardTypeBadge');
+        const priorityScoreTag = document.getElementById('priorityScoreTag');
+        const cardIdTag = document.getElementById('cardIdTag');
+        const cardGapTag = document.getElementById('cardGapTag');
+        const promptDisplay = document.getElementById('promptDisplay');
+        const mcqContainer = document.getElementById('mcqContainer');
+        const flashcardRevealRow = document.getElementById('flashcardRevealRow');
+        const revealAnswerBtn = document.getElementById('revealAnswerBtn');
+        const answerRevealBox = document.getElementById('answerRevealBox');
+        const answerDisplay = document.getElementById('answerDisplay');
+        const responseLatencyTag = document.getElementById('responseLatencyTag');
+
+        const statReps = document.getElementById('statReps');
+        const statAcc = document.getElementById('statAcc');
+        const statMom = document.getElementById('statMom');
+        const undoBtn = document.getElementById('undoBtn');
+
+        const canvasWrapper = document.getElementById('canvasWrapper');
+        const drawCanvas = document.getElementById('drawCanvas');
+        const clearCanvasBtn = document.getElementById('clearCanvasBtn');
+        const leftScratchText = document.getElementById('leftScratchText');
+        const rightScratchText = document.getElementById('rightScratchText');
+
+        const gradeKeys = document.querySelectorAll('.grade-key');
+        const masteryPills = document.querySelectorAll('.mastery-pill');
+
+        const inspectFormulaBtn = document.getElementById('inspectFormulaBtn');
+        const formulaInspectorBanner = document.getElementById('formulaInspectorBanner');
+        const formulaBreakdownText = document.getElementById('formulaBreakdownText');
+        const closeInspectorBtn = document.getElementById('closeInspectorBtn');
+
+        // Modals
+        const noteModal = document.getElementById('noteModal');
+        const openNoteBtn = document.getElementById('openNoteBtn');
+        const closeNoteBtn = document.getElementById('closeNoteBtn');
+        const noteCardContext = document.getElementById('noteCardContext');
+        const noteInputText = document.getElementById('noteInputText');
+        const sendNoteBtn = document.getElementById('sendNoteBtn');
+        const noteStatusFeedback = document.getElementById('noteStatusFeedback');
+        const queuedNotesCount = document.getElementById('queuedNotesCount');
+
+        const settingsModal = document.getElementById('settingsModal');
+        const landingSettingsBtn = document.getElementById('landingSettingsBtn');
+        const workspaceSettingsBtn = document.getElementById('workspaceSettingsBtn');
+        const closeSettingsBtn = document.getElementById('closeSettingsBtn');
+        const saveSettingsBtn = document.getElementById('saveSettingsBtn');
+        const resetConstantsBtn = document.getElementById('resetConstantsBtn');
+        const hardResetBtn = document.getElementById('hardResetBtn');
+
+        /**
+         * =========================================================================
+         * 1. INITIALIZATION & SILENT BACKGROUND AUTO-SYNC
+         * =========================================================================
+         */
+        async function boot() {
+            loadConfig();
+            loadCards();
+            applyScratchpadHardwareMode();
+            setupCanvas();
+            updateLandingSummary();
+            updateQueuedNotesIndicator();
+
+            // Silent background auto-sync on boot
+            await silentBackgroundSync();
+
+            // Periodic silent sync every 5 minutes without interrupting active card
+            setInterval(() => {
+                silentBackgroundSync();
+            }, 5 * 60 * 1000);
+        }
+
+        function loadConfig() {
+            try {
+                const raw = localStorage.getItem(KEYS.CONFIG);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    config = {
+                        ...config,
+                        ...parsed,
+                        constants: { ...DEFAULT_CONSTANTS, ...(parsed.constants || {}) }
+                    };
+                }
+            } catch (e) {
+                console.warn('Config load fallback:', e);
+            }
+        }
+
+        function saveConfig() {
+            localStorage.setItem(KEYS.CONFIG, JSON.stringify(config));
+        }
+
+        function loadCards() {
+            try {
+                const raw = localStorage.getItem(KEYS.CARDS);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (Array.isArray(parsed) && parsed.length > 0) {
+                        cards = parsed;
+                        return;
+                    }
+                }
+            } catch (e) {
+                console.warn('Cards load fallback:', e);
+            }
+            seedSamplePool();
+        }
+
+        function seedSamplePool() {
+            const now = Date.now();
+            cards = SAMPLE_POOL.map((item, idx) => ({
+                ...item,
+                mastery: item.priorMastery ?? 0,
+                stabilityHours: Math.max(1, (item.priorMastery || 5) * 0.4),
+                dueAt: now - (SAMPLE_POOL.length - idx) * 60000,
+                cardsSinceSeen: 99,
+                reps: 0,
+                lapses: 0,
+                avgLatencyMs: 6000
+            }));
+            saveCards();
+        }
+
+        function saveCards() {
+            localStorage.setItem(KEYS.CARDS, JSON.stringify(cards));
+        }
+
+        function updateLandingSummary() {
+            const subjects = new Set(cards.map(c => c.subject));
+            landingPoolSummary.textContent = `${cards.length} mixed cards across ${subjects.size} subjects ready`;
+        }
+
+        /**
+         * Silently pulls the Google Sheet CSV in the background and merges new/updated rows
+         */
+        async function silentBackgroundSync(manualTrigger = false) {
+            const url = (config.sheetCsvUrl || '').trim();
+            if (!url) {
+                setSyncIndicator('idle', 'Local Pool');
+                return;
+            }
+
+            setSyncIndicator('syncing', 'Syncing...');
+            try {
+                const res = await fetch(url, { cache: 'no-store' });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const text = await res.text();
+                const rows = parseCSV(text);
+                if (rows.length < 2) throw new Error('Empty feed');
+
+                const headers = rows[0].map(h => h.toLowerCase().trim());
+                const col = (names) => names.map(n => headers.indexOf(n)).find(i => i !== -1) ?? -1;
+
+                const idxId = col(['id']);
+                const idxSubj = col(['subject', 'topic', 'category']);
+                const idxType = col(['type', 'format']);
+                const idxPrompt = col(['prompt', 'question', 'front']);
+                const idxOpts = col(['options', 'choices']);
+                const idxAns = col(['answer', 'back']);
+                const idxPrior = col(['prior_mastery', 'mastery', 'prior']);
+
+                if (idxPrompt === -1 || idxAns === -1) {
+                    throw new Error('Missing prompt/answer columns');
+                }
+
+                const existingMap = new Map(cards.map(c => [c.id, c]));
+                const now = Date.now();
+                let added = 0;
+
+                for (let i = 1; i < rows.length; i++) {
+                    const r = rows[i];
+                    const prompt = r[idxPrompt];
+                    const answer = r[idxAns];
+                    if (!prompt || !answer) continue;
+
+                    const id = (idxId !== -1 && r[idxId]) ? r[idxId] : `DRV-${i}`;
+                    const subject = (idxSubj !== -1 && r[idxSubj]) ? r[idxSubj] : 'General';
+                    const rawType = (idxType !== -1 && r[idxType]) ? r[idxType].toLowerCase() : 'flashcard';
+                    const type = (rawType.includes('mcq') || rawType.includes('choice')) ? 'mcq' : 'flashcard';
+                    const options = (idxOpts !== -1 && r[idxOpts])
+                        ? r[idxOpts].split('|').map(o => o.trim()).filter(Boolean)
+                        : [];
+                    const priorVal = (idxPrior !== -1 && r[idxPrior] !== '')
+                        ? Math.min(100, Math.max(0, Number(r[idxPrior]) || 0))
+                        : 0;
+
+                    if (existingMap.has(id)) {
+                        const c = existingMap.get(id);
+                        c.subject = subject;
+                        c.type = type;
+                        c.prompt = prompt;
+                        c.options = options;
+                        c.answer = answer;
+                    } else {
+                        existingMap.set(id, {
+                            id,
+                            subject,
+                            type,
+                            prompt,
+                            options,
+                            answer,
+                            mastery: priorVal,
+                            stabilityHours: Math.max(1, priorVal * 0.4),
+                            dueAt: now,
+                            cardsSinceSeen: 99,
+                            reps: 0,
+                            lapses: 0,
+                            avgLatencyMs: 6000
+                        });
+                        added++;
+                    }
+                }
+
+                cards = Array.from(existingMap.values());
+                saveCards();
+                updateLandingSummary();
+                setSyncIndicator('ok', added > 0 ? `+${added} Synced` : 'Synced');
+
+                if (manualTrigger) {
+                    showSettingsBanner(`Synced successfully (${cards.length} total cards in pool).`, false);
+                }
+            } catch (err) {
+                console.warn('Silent sync issue:', err);
+                setSyncIndicator('warn', 'Offline / Cached');
+                if (manualTrigger) {
+                    showSettingsBanner(`Sync error: ${err.message}`, true);
+                }
+            }
+        }
+
+        function setSyncIndicator(state, label) {
+            const dot = document.getElementById('syncIndicatorDot');
+            const colors = {
+                ok: 'bg-emerald-500',
+                syncing: 'bg-amber-400 animate-ping',
+                warn: 'bg-rose-500',
+                idle: 'bg-zinc-500'
+            };
+            dot.className = `w-2 h-2 rounded-full shrink-0 ${colors[state] || colors.idle}`;
+            landingSyncDot.className = `w-2 h-2 rounded-full ${colors[state] || colors.idle}`;
+            landingSyncText.textContent = label;
+        }
+
+        /**
+         * =========================================================================
+         * 2. MULTI-FACTOR PRIORITY & INTERLEAVING ENGINE
+         * =========================================================================
+         */
+        function computeCardPriority(card, now) {
+            const C = config.constants;
+
+            // 1. Temporal Urgency (log-scaled hours overdue)
+            const hoursOverdue = (now - (card.dueAt || now)) / (1000 * 60 * 60);
+            const urgencyTerm = C.W_URGENCY * Math.tanh(hoursOverdue / 12) + (hoursOverdue > 0 ? Math.log1p(hoursOverdue) * 0.35 * C.W_URGENCY : 0);
+
+            // 2. Mastery Deficit (1.0 when mastery=0, 0.0 when mastery=100)
+            const masteryDeficit = (100 - (card.mastery || 0)) / 100;
+            const masteryTerm = C.W_MASTERY_GAP * Math.pow(masteryDeficit, 1.25);
+
+            // 3. Intra-Session Momentum Adaptation
+            // High momentum (>1.0) elevates unseen/harder concepts; low momentum (<1.0) elevates familiar/struggling cards for reinforcement
+            const momentumShift = (session.momentum - 1.0) * C.K_SESSION_MOMENTUM * (card.reps === 0 ? 1.2 : (masteryDeficit - 0.4));
+
+            // 4. Card Spacing Gap Penalty (prevents immediate repeats within the same session)
+            const gap = card.cardsSinceSeen ?? 99;
+            let gapTerm = 0;
+            if (gap === 0 && cards.length > 1) {
+                gapTerm = -999; // Never show exact same card twice in a row if other cards exist
+            } else if (gap < C.MIN_GAP_CARDS) {
+                gapTerm = -C.P_RECENCY_GAP * ((C.MIN_GAP_CARDS - gap) / C.MIN_GAP_CARDS);
+            } else {
+                gapTerm = Math.min(1.5, Math.log1p(gap - C.MIN_GAP_CARDS) * 0.25);
+            }
+
+            // 5. Subject Interleaving Bonus (mixes subjects continuously)
+            const interleaveTerm = (session.lastSubject && card.subject !== session.lastSubject)
+                ? C.B_INTERLEAVE
+                : 0;
+
+            // 6. Fluency Latency Factor (cards answered slowly in the past get extra reinforcement)
+            const latencyRatio = Math.min(2.5, Math.max(0.5, (card.avgLatencyMs || 6000) / 6000));
+            const latencyTerm = C.W_LATENCY_FLUENCY * (latencyRatio - 0.8);
+
+            // 7. Controlled Stochastic Jitter (Box-Muller / uniform symmetric jitter)
+            const jitterTerm = (Math.random() * 2 - 1) * C.SIGMA_RANDOMNESS;
+
+            const totalScore = urgencyTerm + masteryTerm + momentumShift + gapTerm + interleaveTerm + latencyTerm + jitterTerm;
+
+            return {
+                totalScore,
+                parts: {
+                    urgency: urgencyTerm.toFixed(2),
+                    mastery: masteryTerm.toFixed(2),
+                    momentum: momentumShift.toFixed(2),
+                    gap: gapTerm.toFixed(2),
+                    interleave: interleaveTerm.toFixed(2),
+                    latency: latencyTerm.toFixed(2),
+                    jitter: jitterTerm.toFixed(2)
+                }
+            };
+        }
+
+        function selectNextCard() {
+            if (!cards.length) return;
+            const now = Date.now();
+
+            let bestCard = null;
+            let bestEval = null;
+
+            for (const card of cards) {
+                const evaluation = computeCardPriority(card, now);
+                if (!bestEval || evaluation.totalScore > bestEval.totalScore) {
+                    bestCard = card;
+                    bestEval = evaluation;
+                }
+            }
+
+            activeCard = bestCard;
+            activeBreakdown = bestEval;
+            renderActiveCard();
+        }
+
+        /**
+         * =========================================================================
+         * 3. RENDERING & INTERACTION LOOP
+         * =========================================================================
+         */
+        function renderActiveCard() {
+            if (!activeCard) return;
+
+            isRevealed = false;
+            cardShownTimestamp = performance.now();
+
+            // Clear both scratchpads automatically on every new question
+            clearAllScratchpads();
+
+            // Header telemetry
+            subjectBadge.textContent = activeCard.subject;
+            cardTypeBadge.textContent = activeCard.type === 'mcq' ? 'Multiple Choice' : 'Flashcard';
+            priorityScoreTag.textContent = activeBreakdown.totalScore.toFixed(2);
+            cardIdTag.textContent = `#${activeCard.id}`;
+            cardGapTag.textContent = activeCard.reps === 0
+                ? '• Unseen'
+                : `• Mastery ${Math.round(activeCard.mastery)}% • ${activeCard.cardsSinceSeen} cards ago`;
+
+            if (activeBreakdown) {
+                const p = activeBreakdown.parts;
+                formulaBreakdownText.textContent =
+                    `Score ${activeBreakdown.totalScore.toFixed(2)} = Urgency(${p.urgency}) + MasteryGap(${p.mastery}) + SessionMom(${p.momentum}) + Gap(${p.gap}) + Interleave(${p.interleave}) + Latency(${p.latency}) + Jitter(${p.jitter})`;
+            }
+
+            // Highlight matching Previous Mastery pill
+            highlightMasteryPill(activeCard.mastery);
+
+            // Prompt & Answer
+            promptDisplay.textContent = activeCard.prompt;
+            answerDisplay.textContent = activeCard.answer;
+            answerRevealBox.classList.add('hidden');
+            responseLatencyTag.textContent = '';
+
+            // Render MCQ vs Flashcard controls
+            if (activeCard.type === 'mcq' && activeCard.options && activeCard.options.length > 0) {
+                flashcardRevealRow.classList.add('hidden');
+                mcqContainer.classList.remove('hidden');
+                renderMcqOptions(activeCard);
+            } else {
+                mcqContainer.classList.add('hidden');
+                flashcardRevealRow.classList.remove('hidden');
+            }
+
+            setGradeButtonsEnabled(false);
+            updateSessionHeaderStats();
+        }
+
+        function renderMcqOptions(card) {
+            mcqContainer.innerHTML = '';
+            // Shuffle options slightly for active recognition rather than position memorization
+            const shuffled = [...card.options].sort(() => Math.random() - 0.5);
+            const letters = ['A', 'B', 'C', 'D', 'E'];
+
+            shuffled.forEach((optText, idx) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'mcq-option keycap bg-surfaceRaised hover:bg-zinc-700/80 border border-borderDim text-left rounded-2xl p-3.5 flex items-start gap-3 transition-all';
+                btn.innerHTML = `
+                    <span class="font-mono text-xs font-bold bg-surfaceInset border border-borderDim text-zinc-400 px-2 py-0.5 rounded-md shrink-0 mt-0.5">${letters[idx] || idx + 1}</span>
+                    <span class="text-sm text-zinc-200 leading-snug">${escapeHtml(optText)}</span>
+                `;
+                btn.addEventListener('click', () => handleMcqSelection(btn, optText, card.answer));
+                mcqContainer.appendChild(btn);
+            });
+        }
+
+        function handleMcqSelection(clickedBtn, chosenText, correctAnswer) {
+            if (isRevealed) return;
+            revealCurrentCard();
+
+            const allBtns = mcqContainer.querySelectorAll('.mcq-option');
+            allBtns.forEach(b => {
+                b.disabled = true;
+                const label = b.querySelector('span:last-child').textContent;
+                if (label.trim().toLowerCase() === correctAnswer.trim().toLowerCase()) {
+                    b.classList.remove('border-borderDim', 'bg-surfaceRaised');
+                    b.classList.add('border-emerald-500', 'bg-emerald-950/40');
+                }
+            });
+
+            if (chosenText.trim().toLowerCase() !== correctAnswer.trim().toLowerCase()) {
+                clickedBtn.classList.remove('border-borderDim', 'bg-surfaceRaised');
+                clickedBtn.classList.add('border-rose-500', 'bg-rose-950/40');
+            }
+        }
+
+        function revealCurrentCard() {
+            if (!activeCard || isRevealed) return;
+            isRevealed = true;
+            lastResponseMs = Math.round(performance.now() - cardShownTimestamp);
+
+            flashcardRevealRow.classList.add('hidden');
+            answerRevealBox.classList.remove('hidden');
+            responseLatencyTag.textContent = `${(lastResponseMs / 1000).toFixed(1)}s recall`;
+            setGradeButtonsEnabled(true);
+        }
+
+        function gradeActiveCard(grade) {
+            if (!activeCard || !isRevealed) return;
+
+            // Save full snapshot for 1-click Undo if user misclicked
+            session.undoStack = {
+                cardsSnapshot: JSON.parse(JSON.stringify(cards)),
+                sessionSnapshot: {
+                    totalReps: session.totalReps,
+                    correctReps: session.correctReps,
+                    streak: session.streak,
+                    momentum: session.momentum,
+                    lastSubject: session.lastSubject
+                },
+                cardId: activeCard.id
+            };
+            undoBtn.disabled = false;
+
+            const now = Date.now();
+            const hourMs = 3600 * 1000;
+
+            // Increment cardsSinceSeen for all other cards, reset for active card
+            for (const c of cards) {
+                if (c.id === activeCard.id) {
+                    c.cardsSinceSeen = 0;
+                } else {
+                    c.cardsSinceSeen = (c.cardsSinceSeen ?? 10) + 1;
+                }
+            }
+
+            // Update card mastery, stability, and fluency latency
+            const target = cards.find(c => c.id === activeCard.id);
+            target.reps = (target.reps || 0) + 1;
+            target.avgLatencyMs = Math.round(((target.avgLatencyMs || 6000) * 0.7) + (Math.min(25000, lastResponseMs) * 0.3));
+
+            if (grade === 1) {
+                // Again: drop mastery, short re-queue interval, reduce session momentum
+                target.lapses = (target.lapses || 0) + 1;
+                target.mastery = Math.max(0, (target.mastery || 0) * 0.55);
+                target.stabilityHours = 0.08; // ~5 mins
+                target.dueAt = now + target.stabilityHours * hourMs;
+
+                session.streak = 0;
+                session.momentum = Math.max(0.65, session.momentum - 0.12);
+            } else {
+                session.correctReps++;
+                session.streak++;
+
+                const masteryGain = grade === 2 ? 8 : (grade === 3 ? 18 : 28);
+                const mult = grade === 2 ? 1.3 : (grade === 3 ? 2.4 : 3.8);
+
+                target.mastery = Math.min(100, (target.mastery || 0) + masteryGain);
+                target.stabilityHours = Math.max(2, (target.stabilityHours || 4) * mult);
+                target.dueAt = now + target.stabilityHours * hourMs;
+
+                const momDelta = grade === 2 ? 0.02 : (grade === 3 ? 0.06 : 0.1);
+                session.momentum = Math.min(1.5, session.momentum + momDelta);
+            }
+
+            session.totalReps++;
+            session.lastSubject = target.subject;
+
+            saveCards();
+            selectNextCard();
+        }
+
+        function undoLastRating() {
+            if (!session.undoStack) return;
+            const snap = session.undoStack;
+
+            cards = snap.cardsSnapshot;
+            session.totalReps = snap.sessionSnapshot.totalReps;
+            session.correctReps = snap.sessionSnapshot.correctReps;
+            session.streak = snap.sessionSnapshot.streak;
+            session.momentum = snap.sessionSnapshot.momentum;
+            session.lastSubject = snap.sessionSnapshot.lastSubject;
+            session.undoStack = null;
+
+            undoBtn.disabled = true;
+            saveCards();
+
+            activeCard = cards.find(c => c.id === snap.cardId) || cards[0];
+            activeBreakdown = computeCardPriority(activeCard, Date.now());
+            renderActiveCard();
+        }
+
+        function setCardPriorMastery(newMastery) {
+            if (!activeCard) return;
+            const target = cards.find(c => c.id === activeCard.id);
+            if (!target) return;
+
+            target.mastery = newMastery;
+            target.stabilityHours = Math.max(1, newMastery * 0.5);
+            activeCard.mastery = newMastery;
+
+            highlightMasteryPill(newMastery);
+            activeBreakdown = computeCardPriority(activeCard, Date.now());
+            priorityScoreTag.textContent = activeBreakdown.totalScore.toFixed(2);
+            saveCards();
+        }
+
+        function highlightMasteryPill(val) {
+            let closest = 0;
+            let minDiff = 999;
+            [0, 40, 75, 95].forEach(preset => {
+                const d = Math.abs((val || 0) - preset);
+                if (d < minDiff) {
+                    minDiff = d;
+                    closest = preset;
+                }
+            });
+
+            masteryPills.forEach(pill => {
+                const pVal = Number(pill.getAttribute('data-mastery'));
+                if (pVal === closest) {
+                    pill.classList.add('bg-surfaceRaised', 'text-accentOrange', 'font-semibold');
+                    pill.classList.remove('text-zinc-500');
+                } else {
+                    pill.classList.remove('bg-surfaceRaised', 'text-accentOrange', 'font-semibold');
+                    pill.classList.add('text-zinc-500');
+                }
+            });
+        }
+
+        function setGradeButtonsEnabled(enabled) {
+            gradeKeys.forEach(btn => {
+                btn.disabled = !enabled;
+            });
+        }
+
+        function updateSessionHeaderStats() {
+            statReps.textContent = session.totalReps;
+            statAcc.textContent = session.totalReps > 0
+                ? `${Math.round((session.correctReps / session.totalReps) * 100)}%`
+                : '—';
+            statMom.textContent = `${session.momentum.toFixed(2)}x`;
+        }
+
+        /**
+         * =========================================================================
+         * 4. DEVICE-AWARE SPLIT SCRATCHPADS (AUTO-CLEARING)
+         * =========================================================================
+         */
+        function isTouchOrIpadDevice() {
+            if (config.padMode === 'ipad') return true;
+            if (config.padMode === 'desktop') return false;
+            return ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+        }
+
+        function applyScratchpadHardwareMode() {
+            const useCanvasLeft = isTouchOrIpadDevice();
+            if (useCanvasLeft) {
+                canvasWrapper.classList.remove('hidden');
+                leftScratchText.classList.add('hidden');
+                resizeCanvas();
+            } else {
+                canvasWrapper.classList.add('hidden');
+                leftScratchText.classList.remove('hidden');
+            }
+        }
+
+        function setupCanvas() {
+            canvasCtx = drawCanvas.getContext('2d');
+
+            const getCoords = (e) => {
+                const rect = drawCanvas.getBoundingClientRect();
+                const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+                const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+                return {
+                    x: clientX - rect.left,
+                    y: clientY - rect.top
+                };
+            };
+
+            const startStroke = (e) => {
+                isDrawing = true;
+                const { x, y } = getCoords(e);
+                canvasCtx.beginPath();
+                canvasCtx.moveTo(x, y);
+            };
+
+            const moveStroke = (e) => {
+                if (!isDrawing) return;
+                if (e.cancelable) e.preventDefault();
+                const { x, y } = getCoords(e);
+                canvasCtx.lineTo(x, y);
+                canvasCtx.strokeStyle = '#F4F4F5';
+                canvasCtx.lineWidth = e.pressure ? Math.max(1.5, e.pressure * 4) : 2.2;
+                canvasCtx.lineCap = 'round';
+                canvasCtx.lineJoin = 'round';
+                canvasCtx.stroke();
+            };
+
+            const endStroke = () => {
+                isDrawing = false;
+            };
+
+            drawCanvas.addEventListener('pointerdown', startStroke);
+            drawCanvas.addEventListener('pointermove', moveStroke);
+            window.addEventListener('pointerup', endStroke);
+            window.addEventListener('resize', resizeCanvas);
+        }
+
+        function resizeCanvas() {
+            if (canvasWrapper.classList.contains('hidden')) return;
+            const rect = canvasWrapper.getBoundingClientRect();
+            if (rect.width === 0 || rect.height === 0) return;
+            const dpr = window.devicePixelRatio || 1;
+            drawCanvas.width = rect.width * dpr;
+            drawCanvas.height = rect.height * dpr;
+            if (canvasCtx) {
+                canvasCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            }
+        }
+
+        function clearAllScratchpads() {
+            leftScratchText.value = '';
+            rightScratchText.value = '';
+            if (canvasCtx) {
+                canvasCtx.clearRect(0, 0, drawCanvas.width, drawCanvas.height);
+            }
+        }
+
+        /**
+         * =========================================================================
+         * 5. QUIET NOTES UPLOADER TO GOOGLE DRIVE WEBHOOK
+         * =========================================================================
+         */
+        function getQueuedNotes() {
+            try {
+                return JSON.parse(localStorage.getItem(KEYS.NOTES) || '[]');
+            } catch {
+                return [];
+            }
+        }
+
+        function updateQueuedNotesIndicator() {
+            const q = getQueuedNotes();
+            queuedNotesCount.textContent = `${q.length} queued locally`;
+        }
+
+        async function submitQuietNote() {
+            const text = noteInputText.value.trim();
+            if (!text) return;
+
+            const payload = {
+                timestamp: new Date().toISOString(),
+                cardId: activeCard ? activeCard.id : 'GENERAL',
+                subject: activeCard ? activeCard.subject : 'General',
+                prompt: activeCard ? activeCard.prompt : '',
+                note: text
+            };
+
+            const queue = getQueuedNotes();
+            queue.push(payload);
+            localStorage.setItem(KEYS.NOTES, JSON.stringify(queue));
+            updateQueuedNotesIndicator();
+
+            noteInputText.value = '';
+            const webhook = (config.noteWebhookUrl || '').trim();
+
+            if (!webhook) {
+                showNoteFeedback('Saved locally (add Drive Webhook URL in Settings to auto-upload).', false);
+                return;
+            }
+
+            showNoteFeedback('Sending to Google Drive...', false);
+            try {
+                await fetch(webhook, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                // Clear sent item from queue
+                localStorage.setItem(KEYS.NOTES, '[]');
+                updateQueuedNotesIndicator();
+                showNoteFeedback('Note transmitted to Drive.', false);
+                setTimeout(() => noteModal.classList.add('hidden'), 900);
+            } catch (err) {
+                showNoteFeedback('Offline — kept in local queue for later.', true);
+            }
+        }
+
+        function showNoteFeedback(msg, isWarn) {
+            noteStatusFeedback.textContent = msg;
+            noteStatusFeedback.classList.remove('hidden', 'text-amber-400', 'text-emerald-400');
+            noteStatusFeedback.classList.add(isWarn ? 'text-amber-400' : 'text-emerald-400');
+        }
+
+        /**
+         * =========================================================================
+         * 6. CSV PARSER & SETTINGS UI WIRING
+         * =========================================================================
+         */
+        function parseCSV(text) {
+            const rows = [];
+            let row = [];
+            let cell = '';
+            let inQuotes = false;
+
+            for (let i = 0; i < text.length; i++) {
+                const ch = text[i];
+                const next = text[i + 1];
+                if (inQuotes) {
+                    if (ch === '"' && next === '"') { cell += '"'; i++; }
+                    else if (ch === '"') { inQuotes = false; }
+                    else { cell += ch; }
+                } else {
+                    if (ch === '"') { inQuotes = true; }
+                    else if (ch === ',') { row.push(cell.trim()); cell = ''; }
+                    else if (ch === '\n' || (ch === '\r' && next === '\n')) {
+                        row.push(cell.trim());
+                        if (row.some(c => c.length > 0)) rows.push(row);
+                        row = []; cell = '';
+                        if (ch === '\r') i++;
+                    } else { cell += ch; }
+                }
+            }
+            if (cell.length > 0 || row.length > 0) {
+                row.push(cell.trim());
+                if (row.some(c => c.length > 0)) rows.push(row);
+            }
+            return rows;
+        }
+
+        function openSettingsModal() {
+            document.getElementById('sheetCsvUrl').value = config.sheetCsvUrl || '';
+            document.getElementById('noteWebhookUrl').value = config.noteWebhookUrl || '';
+
+            const c = config.constants;
+            document.getElementById('constUrgency').value = c.W_URGENCY;
+            document.getElementById('constMastery').value = c.W_MASTERY_GAP;
+            document.getElementById('constMomentum').value = c.K_SESSION_MOMENTUM;
+            document.getElementById('constGapPenalty').value = c.P_RECENCY_GAP;
+            document.getElementById('constMinGap').value = c.MIN_GAP_CARDS;
+            document.getElementById('constInterleave').value = c.B_INTERLEAVE;
+            document.getElementById('constLatency').value = c.W_LATENCY_FLUENCY;
+            document.getElementById('constRandomness').value = c.SIGMA_RANDOMNESS;
+
+            highlightPadModeButtons();
+            document.getElementById('settingsSyncBanner').classList.add('hidden');
+            settingsModal.classList.remove('hidden');
+        }
+
+        function highlightPadModeButtons() {
+            document.querySelectorAll('.pad-mode-btn').forEach(btn => {
+                const mode = btn.getAttribute('data-padmode');
+                if (mode === config.padMode) {
+                    btn.classList.add('border-accentOrange', 'text-accentOrange', 'bg-surfaceRaised');
+                } else {
+                    btn.classList.remove('border-accentOrange', 'text-accentOrange', 'bg-surfaceRaised');
+                }
+            });
+        }
+
+        function showSettingsBanner(msg, isError) {
+            const b = document.getElementById('settingsSyncBanner');
+            b.textContent = msg;
+            b.classList.remove('hidden', 'text-rose-400', 'text-emerald-400');
+            b.classList.add(isError ? 'text-rose-400' : 'text-emerald-400');
+        }
+
+        function escapeHtml(str) {
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+
+        // Event Listeners
+        startSessionBtn.addEventListener('click', () => {
+            landingScreen.classList.add('hidden');
+            trainerWorkspace.classList.remove('hidden');
+            applyScratchpadHardwareMode();
+            selectNextCard();
+        });
+
+        revealAnswerBtn.addEventListener('click', revealCurrentCard);
+
+        gradeKeys.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const g = Number(btn.getAttribute('data-grade'));
+                gradeActiveCard(g);
+            });
+        });
+
+        undoBtn.addEventListener('click', undoLastRating);
+
+        masteryPills.forEach(pill => {
+            pill.addEventListener('click', () => {
+                setCardPriorMastery(Number(pill.getAttribute('data-mastery')));
+            });
+        });
+
+        clearCanvasBtn.addEventListener('click', () => {
+            if (canvasCtx) canvasCtx.clearRect(0, 0, drawCanvas.width, drawCanvas.height);
+        });
+
+        inspectFormulaBtn.addEventListener('click', () => {
+            formulaInspectorBanner.classList.toggle('hidden');
+        });
+        closeInspectorBtn.addEventListener('click', () => {
+            formulaInspectorBanner.classList.add('hidden');
+        });
+
+        // Note Modal
+        openNoteBtn.addEventListener('click', () => {
+            noteCardContext.textContent = activeCard ? `[${activeCard.subject}] #${activeCard.id}` : 'General';
+            noteStatusFeedback.classList.add('hidden');
+            noteModal.classList.remove('hidden');
+            noteInputText.focus();
+        });
+        closeNoteBtn.addEventListener('click', () => noteModal.classList.add('hidden'));
+        sendNoteBtn.addEventListener('click', submitQuietNote);
+
+        // Settings Modal
+        landingSettingsBtn.addEventListener('click', openSettingsModal);
+        workspaceSettingsBtn.addEventListener('click', openSettingsModal);
+        closeSettingsBtn.addEventListener('click', () => settingsModal.classList.add('hidden'));
+
+        document.querySelectorAll('.pad-mode-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                config.padMode = btn.getAttribute('data-padmode');
+                highlightPadModeButtons();
+                applyScratchpadHardwareMode();
+            });
+        });
+
+        resetConstantsBtn.addEventListener('click', () => {
+            config.constants = { ...DEFAULT_CONSTANTS };
+            openSettingsModal();
+        });
+
+        saveSettingsBtn.addEventListener('click', async () => {
+            config.sheetCsvUrl = document.getElementById('sheetCsvUrl').value.trim();
+            config.noteWebhookUrl = document.getElementById('noteWebhookUrl').value.trim();
+            config.constants = {
+                W_URGENCY: Number(document.getElementById('constUrgency').value) || DEFAULT_CONSTANTS.W_URGENCY,
+                W_MASTERY_GAP: Number(document.getElementById('constMastery').value) || DEFAULT_CONSTANTS.W_MASTERY_GAP,
+                K_SESSION_MOMENTUM: Number(document.getElementById('constMomentum').value) || DEFAULT_CONSTANTS.K_SESSION_MOMENTUM,
+                P_RECENCY_GAP: Number(document.getElementById('constGapPenalty').value) || DEFAULT_CONSTANTS.P_RECENCY_GAP,
+                MIN_GAP_CARDS: Number(document.getElementById('constMinGap').value) || DEFAULT_CONSTANTS.MIN_GAP_CARDS,
+                B_INTERLEAVE: Number(document.getElementById('constInterleave').value) || DEFAULT_CONSTANTS.B_INTERLEAVE,
+                W_LATENCY_FLUENCY: Number(document.getElementById('constLatency').value) || DEFAULT_CONSTANTS.W_LATENCY_FLUENCY,
+                SIGMA_RANDOMNESS: Number(document.getElementById('constRandomness').value) || DEFAULT_CONSTANTS.SIGMA_RANDOMNESS
+            };
+
+            saveConfig();
+            applyScratchpadHardwareMode();
+            await silentBackgroundSync(true);
+
+            if (activeCard) {
+                activeBreakdown = computeCardPriority(activeCard, Date.now());
+                priorityScoreTag.textContent = activeBreakdown.totalScore.toFixed(2);
+            }
+        });
+
+        hardResetBtn.addEventListener('click', () => {
+            seedSamplePool();
+            session = { totalReps: 0, correctReps: 0, streak: 0, momentum: 1.0, lastSubject: null, undoStack: null };
+            undoBtn.disabled = true;
+            if (!trainerWorkspace.classList.contains('hidden')) {
+                selectNextCard();
+            }
+            showSettingsBanner('Study history reset to fresh baseline.', false);
+        });
+
+        // Global Keyboard Controls
+        document.addEventListener('keydown', (e) => {
+            // Close modals on Escape
+            if (e.key === 'Escape') {
+                noteModal.classList.add('hidden');
+                settingsModal.classList.add('hidden');
+                return;
+            }
+
+            // Do not hijack keys while typing in scratchpads or modals
+            const tag = document.activeElement?.tagName;
+            if (tag === 'TEXTAREA' || tag === 'INPUT') return;
+            if (!noteModal.classList.contains('hidden') || !settingsModal.classList.contains('hidden')) return;
+
+            // Start screen shortcut
+            if (!landingScreen.classList.contains('hidden')) {
+                if (e.code === 'Space' || e.key === 'Enter') {
+                    e.preventDefault();
+                    startSessionBtn.click();
+                }
+                return;
+            }
+
+            // Active trainer shortcuts
+            if (e.code === 'Space' && !isRevealed && activeCard?.type !== 'mcq') {
+                e.preventDefault();
+                revealCurrentCard();
+            } else if (isRevealed && ['1', '2', '3', '4'].includes(e.key)) {
+                e.preventDefault();
+                gradeActiveCard(Number(e.key));
+            } else if (e.key.toLowerCase() === 'z' && !undoBtn.disabled) {
+                e.preventDefault();
+                undoLastRating();
+            } else if (e.key.toLowerCase() === 'n') {
+                e.preventDefault();
+                openNoteBtn.click();
+            }
+        });
+
+        // Boot application
+        boot();
+    </script>
+</body>
+</html>
